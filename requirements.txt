@@ -1,0 +1,12 @@
+# ClawKit 依赖清单
+# 核心依赖
+colorama==0.4.6
+cryptography==42.0.5
+
+# 可选依赖
+# 用于 GUI 界面（如果需要）
+# PyQt6==6.6.1
+# tkinter (Python 标准库)
+
+# 用于网络请求
+# requests==2.31.0
