@@ -22,30 +22,41 @@ def test_installer():
     # 创建安装器实例
     installer = OpenClawInstaller(offline=False)
     
-    # 测试源码拉取
-    print(f"\n{Fore.CYAN}测试 1: 源码拉取{Style.RESET_ALL}")
+    # 测试 npm 安装
+    print(f"\n{Fore.CYAN}测试 1: npm 安装{Style.RESET_ALL}")
     try:
-        success = installer._pull_source_code()
+        success = installer._npm_install()
         if success:
-            print(f"{Fore.GREEN}✅ 源码拉取测试通过{Style.RESET_ALL}")
+            print(f"{Fore.GREEN}✅ npm 安装测试通过{Style.RESET_ALL}")
         else:
-            print(f"{Fore.RED}❌ 源码拉取测试失败{Style.RESET_ALL}")
+            print(f"{Fore.YELLOW}⚠️ npm 安装测试失败，将尝试源码安装{Style.RESET_ALL}")
+            
+            # 测试源码拉取
+            print(f"\n{Fore.CYAN}测试 2: 源码拉取{Style.RESET_ALL}")
+            try:
+                success = installer._pull_source_code()
+                if success:
+                    print(f"{Fore.GREEN}✅ 源码拉取测试通过{Style.RESET_ALL}")
+                else:
+                    print(f"{Fore.RED}❌ 源码拉取测试失败{Style.RESET_ALL}")
+            except Exception as e:
+                print(f"{Fore.RED}❌ 源码拉取测试失败: {e}{Style.RESET_ALL}")
+            
+            # 测试依赖安装
+            print(f"\n{Fore.CYAN}测试 3: 依赖安装{Style.RESET_ALL}")
+            try:
+                success = installer._install_dependencies()
+                if success:
+                    print(f"{Fore.GREEN}✅ 依赖安装测试通过{Style.RESET_ALL}")
+                else:
+                    print(f"{Fore.RED}❌ 依赖安装测试失败{Style.RESET_ALL}")
+            except Exception as e:
+                print(f"{Fore.RED}❌ 依赖安装测试失败: {e}{Style.RESET_ALL}")
     except Exception as e:
-        print(f"{Fore.RED}❌ 源码拉取测试失败: {e}{Style.RESET_ALL}")
-    
-    # 测试依赖安装
-    print(f"\n{Fore.CYAN}测试 2: 依赖安装{Style.RESET_ALL}")
-    try:
-        success = installer._install_dependencies()
-        if success:
-            print(f"{Fore.GREEN}✅ 依赖安装测试通过{Style.RESET_ALL}")
-        else:
-            print(f"{Fore.RED}❌ 依赖安装测试失败{Style.RESET_ALL}")
-    except Exception as e:
-        print(f"{Fore.RED}❌ 依赖安装测试失败: {e}{Style.RESET_ALL}")
+        print(f"{Fore.RED}❌ npm 安装测试失败: {e}{Style.RESET_ALL}")
     
     # 测试部署验证
-    print(f"\n{Fore.CYAN}测试 3: 部署验证{Style.RESET_ALL}")
+    print(f"\n{Fore.CYAN}测试 4: 部署验证{Style.RESET_ALL}")
     try:
         success = installer.verify_deployment()
         if success:

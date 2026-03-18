@@ -21,13 +21,16 @@ class OpenClawInstaller:
         """安装 OpenClaw"""
         print(f"{Fore.BLUE}正在部署 OpenClaw...{Style.RESET_ALL}")
         
-        # 拉取源码
-        if not self._pull_source_code():
-            return False
-        
-        # 安装依赖
-        if not self._install_dependencies():
-            return False
+        # 优先使用 npm 安装
+        if not self._npm_install():
+            print(f"{Fore.YELLOW}⚠️ npm 安装失败，尝试源码安装...{Style.RESET_ALL}")
+            # 拉取源码
+            if not self._pull_source_code():
+                return False
+            
+            # 安装依赖
+            if not self._install_dependencies():
+                return False
         
         # 配置端口
         self._configure_port()
@@ -100,6 +103,75 @@ class OpenClawInstaller:
             print(f"{Fore.YELLOW}⚠️ 检测 npm 时出错: {e}{Style.RESET_ALL}")
             return False
     
+    def _npm_install(self):
+        """通过 npm 安装 OpenClaw"""
+        print(f"{Fore.CYAN}通过 npm 安装 OpenClaw...{Style.RESET_ALL}")
+        
+        # 检查 npm 是否安装
+        if not self._check_npm():
+            return False
+        
+        # 检查是否已经安装过 OpenClaw
+        print(f"{Fore.CYAN}检查是否已安装 OpenClaw...{Style.RESET_ALL}")
+        try:
+            result = subprocess.run(
+                "npm list -g openclaw", 
+                shell=True, 
+                capture_output=True, 
+                text=True,
+                encoding='utf-8',
+                errors='ignore'
+            )
+            
+            if result.stdout and "openclaw" in result.stdout:
+                print(f"{Fore.GREEN}✅ OpenClaw 已安装，跳过安装步骤{Style.RESET_ALL}")
+                return True
+        except Exception as e:
+            print(f"{Fore.YELLOW}⚠️ 检查 OpenClaw 安装状态时出错: {e}{Style.RESET_ALL}")
+        
+        try:
+            # 使用多个国内 npm 镜像源
+            mirrors = [
+                "https://mirrors.cloud.tencent.com/npm/",  # 腾讯云 npm 镜像（优先）
+                "https://registry.npmmirror.com",    # 淘宝 npm 镜像
+                "https://registry.npm.taobao.org",   # 淘宝 npm 镜像
+                "https://npm.aliyun.com",            # 阿里云 npm 镜像
+                "https://repo.huaweicloud.com/repository/npm/",  # 华为云 npm 镜像
+                "https://registry.npmjs.org"         # 官方 npm 源（备用）
+            ]
+            
+            for mirror in mirrors:
+                try:
+                    print(f"{Fore.BLUE}使用镜像源: {mirror}{Style.RESET_ALL}")
+                    # 全局安装 OpenClaw
+                    cmd = f"npm install -g openclaw --registry {mirror}"
+                    print(f"{Fore.BLUE}执行命令: {cmd}{Style.RESET_ALL}")
+                    print(f"{Fore.CYAN}正在安装 OpenClaw，请勿关闭窗口...{Style.RESET_ALL}")
+                    
+                    # 直接显示输出，不捕获，以便用户看到进度
+                    result = subprocess.run(
+                        cmd, 
+                        shell=True,
+                        stdout=None,  # 直接显示输出
+                        stderr=None   # 直接显示错误
+                    )
+                    
+                    if result.returncode == 0:
+                        print(f"{Fore.GREEN}✅ OpenClaw npm 安装成功{Style.RESET_ALL}")
+                        return True
+                    else:
+                        print(f"{Fore.YELLOW}⚠️ 镜像源 {mirror} 安装失败{Style.RESET_ALL}")
+                        continue
+                except Exception as e:
+                    print(f"{Fore.YELLOW}⚠️ 镜像源 {mirror} 安装失败: {e}{Style.RESET_ALL}")
+                    continue
+            
+            print(f"{Fore.RED}❌ OpenClaw npm 安装失败{Style.RESET_ALL}")
+            return False
+        except Exception as e:
+            print(f"{Fore.RED}❌ npm 安装失败: {e}{Style.RESET_ALL}")
+            return False
+    
     def _install_dependencies(self):
         """安装依赖"""
         print(f"{Fore.CYAN}安装依赖包...{Style.RESET_ALL}")
@@ -117,10 +189,10 @@ class OpenClawInstaller:
         
         # 优先使用国内 npm 镜像源
         mirrors = [
-            "https://registry.npmmirror.com",    # 淘宝 npm 镜像（推荐）
+            "https://mirrors.cloud.tencent.com/npm/",  # 腾讯云 npm 镜像（优先）
+            "https://registry.npmmirror.com",    # 淘宝 npm 镜像
             "https://registry.npm.taobao.org",   # 淘宝 npm 镜像
             "https://npm.aliyun.com",            # 阿里云 npm 镜像
-            "https://mirrors.cloud.tencent.com/npm/",  # 腾讯云 npm 镜像
             "https://repo.huaweicloud.com/repository/npm/",  # 华为云 npm 镜像
             "https://registry.npmjs.org"         # 官方 npm 源（备用）
         ]
@@ -169,35 +241,113 @@ class OpenClawInstaller:
             print(f"{Fore.RED}❌ 未找到 npm，请先安装 Node.js{Style.RESET_ALL}")
             return False
         
-        # 检查 package.json 中的脚本
-        package_json = os.path.join(self.openclaw_dir, "package.json")
-        if not os.path.exists(package_json):
-            print(f"{Fore.RED}❌ 未找到 package.json 文件{Style.RESET_ALL}")
-            return False
+        service_process = None
         
-        # 启动服务
-        print(f"{Fore.BLUE}启动 OpenClaw 服务...{Style.RESET_ALL}")
+        # 检查是否全局安装了 OpenClaw
         try:
-            # 启动服务（使用 npm start 命令）
-            print(f"{Fore.CYAN}正在启动服务，请勿关闭窗口...{Style.RESET_ALL}")
-            service_process = subprocess.Popen(
-                "npm start", 
-                cwd=self.openclaw_dir, 
-                stdout=None,  # 直接显示输出
-                stderr=None,  # 直接显示错误
-                shell=True  # 在 Windows 上使用 shell=True 可能会更可靠
+            # 使用正确的编码处理输出
+            result = subprocess.run(
+                "npm list -g openclaw", 
+                shell=True, 
+                capture_output=True, 
+                text=True,
+                encoding='utf-8',
+                errors='ignore'
             )
+            
+            # 安全检查 result.stdout 是否存在
+            if result.stdout and "openclaw" in result.stdout:
+                # 全局安装的情况
+                print(f"{Fore.GREEN}✅ 检测到全局安装的 OpenClaw{Style.RESET_ALL}")
+                
+                # 启动服务
+                print(f"{Fore.BLUE}启动 OpenClaw 服务...{Style.RESET_ALL}")
+                print(f"{Fore.CYAN}正在启动服务，请勿关闭窗口...{Style.RESET_ALL}")
+                
+                # 尝试使用全局命令启动
+                try:
+                    service_process = subprocess.Popen(
+                        "openclaw start", 
+                        shell=True, 
+                        stdout=None,  # 直接显示输出
+                        stderr=None   # 直接显示错误
+                    )
+                except Exception as e:
+                    print(f"{Fore.YELLOW}⚠️ openclaw 命令不可用，尝试查找安装路径...{Style.RESET_ALL}")
+                    # 尝试查找 npm 全局安装路径
+                    try:
+                        npm_prefix = subprocess.run(
+                            "npm config get prefix", 
+                            shell=True, 
+                            capture_output=True, 
+                            text=True
+                        ).stdout.strip()
+                        
+                        # 根据操作系统确定可执行文件路径
+                        if os.name == 'nt':  # Windows
+                            openclaw_path = os.path.join(npm_prefix, "node_modules", ".bin", "openclaw.cmd")
+                        else:  # macOS/Linux
+                            openclaw_path = os.path.join(npm_prefix, "bin", "openclaw")
+                        
+                        # 尝试多个可能的路径
+                        possible_paths = [
+                            openclaw_path,
+                            os.path.join(os.path.expanduser("~"), "AppData", "Roaming", "npm", "node_modules", ".bin", "openclaw.cmd"),  # Windows 常见路径
+                            os.path.join(os.path.expanduser("~"), ".npm", "bin", "openclaw")  # 常见路径
+                        ]
+                        
+                        found_path = None
+                        for path in possible_paths:
+                            if os.path.exists(path):
+                                found_path = path
+                                break
+                        
+                        if found_path:
+                            print(f"{Fore.BLUE}找到 OpenClaw 可执行文件: {found_path}{Style.RESET_ALL}")
+                            service_process = subprocess.Popen(
+                                f"{found_path} start", 
+                                shell=True, 
+                                stdout=None,
+                                stderr=None
+                            )
+                        else:
+                            print(f"{Fore.RED}❌ 未找到 OpenClaw 可执行文件{Style.RESET_ALL}")
+                            # 尝试使用 npx 运行
+                            print(f"{Fore.YELLOW}⚠️ 尝试使用 npx 运行 OpenClaw...{Style.RESET_ALL}")
+                            service_process = subprocess.Popen(
+                                "npx openclaw start", 
+                                shell=True, 
+                                stdout=None,
+                                stderr=None
+                            )
+                    except Exception as e:
+                        print(f"{Fore.RED}❌ 无法启动 OpenClaw 服务: {e}{Style.RESET_ALL}")
+                        return False
+            else:
+                # 源码安装的情况
+                # 检查 package.json 中的脚本
+                package_json = os.path.join(self.openclaw_dir, "package.json")
+                if not os.path.exists(package_json):
+                    print(f"{Fore.RED}❌ 未找到 package.json 文件{Style.RESET_ALL}")
+                    return False
+                
+                # 启动服务（使用 npm start 命令）
+                print(f"{Fore.BLUE}启动 OpenClaw 服务...{Style.RESET_ALL}")
+                print(f"{Fore.CYAN}正在启动服务，请勿关闭窗口...{Style.RESET_ALL}")
+                service_process = subprocess.Popen(
+                    "npm start", 
+                    cwd=self.openclaw_dir, 
+                    stdout=None,  # 直接显示输出
+                    stderr=None,  # 直接显示错误
+                    shell=True  # 在 Windows 上使用 shell=True 可能会更可靠
+                )
             
             # 等待服务启动
             time.sleep(5)
             
             # 检查服务是否运行
-            if service_process.poll() is not None:
+            if service_process and service_process.poll() is not None:
                 print(f"{Fore.RED}❌ 服务启动失败{Style.RESET_ALL}")
-                # 打印错误信息
-                stdout, stderr = service_process.communicate()
-                if stderr:
-                    print(f"{Fore.RED}错误信息: {stderr.decode('utf-8')}{Style.RESET_ALL}")
                 return False
             
             # 验证页面访问
@@ -207,17 +357,22 @@ class OpenClawInstaller:
                 if response.getcode() == 200:
                     print(f"{Fore.GREEN}✅ 页面访问成功{Style.RESET_ALL}")
                     # 关闭服务
-                    service_process.terminate()
+                    if service_process:
+                        service_process.terminate()
                     return True
                 else:
                     print(f"{Fore.RED}❌ 页面访问失败，状态码: {response.getcode()}{Style.RESET_ALL}")
-                    service_process.terminate()
+                    if service_process:
+                        service_process.terminate()
                     return False
             except Exception as e:
                 print(f"{Fore.RED}❌ 页面访问失败: {e}{Style.RESET_ALL}")
-                service_process.terminate()
+                if service_process:
+                    service_process.terminate()
                 return False
                 
         except Exception as e:
             print(f"{Fore.RED}❌ 验证失败: {e}{Style.RESET_ALL}")
+            if service_process:
+                service_process.terminate()
             return False
