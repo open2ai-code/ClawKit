@@ -60,10 +60,13 @@ class SkillManager:
                     requirements_file = os.path.join(skill_path, "requirements.txt")
                     if os.path.exists(requirements_file):
                         print(f"{Fore.BLUE}安装技能包依赖...{Style.RESET_ALL}")
-                        # 使用国内镜像源
+                        # 使用多个国内镜像源
                         mirrors = [
                             "https://pypi.tuna.tsinghua.edu.cn/simple",
                             "https://mirrors.aliyun.com/pypi/simple",
+                            "https://pypi.mirrors.ustc.edu.cn/simple",
+                            "https://pypi.hustunique.com/simple",
+                            "https://pypi.sdutlinux.org/simple",
                             "https://pypi.org/simple"
                         ]
                         for mirror in mirrors:

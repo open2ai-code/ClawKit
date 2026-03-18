@@ -34,6 +34,10 @@ class SystemChecker:
         if not self._check_git():
             return False
         
+        # 检查 npm
+        if not self._check_npm():
+            return False
+        
         # 检查端口
         if not self._check_port():
             return False
@@ -132,6 +136,49 @@ class SystemChecker:
                 except:
                     print(f"{Fore.RED}❌ Git 安装失败，请手动安装{Style.RESET_ALL}")
             
+            return False
+    
+    def _check_npm(self):
+        """检查 npm"""
+        print(f"{Fore.CYAN}检测 npm 安装...{Style.RESET_ALL}")
+        
+        try:
+            # 在 Windows 上使用 shell=True 可能更可靠
+            result = subprocess.run(
+                "npm --version", 
+                shell=True, 
+                capture_output=True, 
+                text=True, 
+                timeout=5
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                print(f"{Fore.GREEN}✅ npm 检测通过 (npm {result.stdout.strip()}){Style.RESET_ALL}")
+                return True
+            else:
+                print(f"{Fore.YELLOW}⚠️ npm 未安装，正在尝试安装...{Style.RESET_ALL}")
+                
+                # 尝试安装 Node.js (包含 npm)
+                if self.os_info == "Windows":
+                    print(f"{Fore.YELLOW}⚠️ 请手动安装 Node.js: https://nodejs.org/en/download/{Style.RESET_ALL}")
+                elif self.os_info == "Darwin":
+                    try:
+                        subprocess.run(["brew", "install", "node"], check=True)
+                        print(f"{Fore.GREEN}✅ Node.js 安装成功{Style.RESET_ALL}")
+                        return True
+                    except:
+                        print(f"{Fore.RED}❌ Node.js 安装失败，请手动安装{Style.RESET_ALL}")
+                else:
+                    try:
+                        subprocess.run(["sudo", "apt", "update"], check=True)
+                        subprocess.run(["sudo", "apt", "install", "-y", "nodejs", "npm"], check=True)
+                        print(f"{Fore.GREEN}✅ Node.js 安装成功{Style.RESET_ALL}")
+                        return True
+                    except:
+                        print(f"{Fore.RED}❌ Node.js 安装失败，请手动安装{Style.RESET_ALL}")
+                
+                return False
+        except Exception as e:
+            print(f"{Fore.YELLOW}⚠️ 检测 npm 时出错: {e}{Style.RESET_ALL}")
             return False
     
     def _check_port(self):
