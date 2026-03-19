@@ -29,11 +29,17 @@ class SkillManager:
         print(f"{Fore.CYAN}可选技能包：{Style.RESET_ALL}")
         for i, skill in enumerate(self.default_skills, 1):
             print(f"{Fore.CYAN}{i}. {skill['name']}{Style.RESET_ALL}")
+        print(f"{Fore.CYAN}0. 跳过技能包安装（使用默认配置）{Style.RESET_ALL}")
         
         try:
-            choices = input(f"{Fore.YELLOW}请选择要安装的技能包 (输入数字，多个用逗号分隔，全选输入 0): {Style.RESET_ALL}")
+            choices = input(f"{Fore.YELLOW}请选择要安装的技能包 (输入数字，多个用逗号分隔，全选输入 1-3，跳过输入 0): {Style.RESET_ALL}")
             
+            # 检查是否选择跳过
             if choices == "0":
+                print(f"{Fore.YELLOW}⚠️ 跳过技能包安装，使用默认配置{Style.RESET_ALL}")
+                return True
+            
+            if choices == "1-3":
                 skills_to_install = self.default_skills
             else:
                 indices = [int(c.strip()) for c in choices.split(",")]
