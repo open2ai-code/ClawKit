@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ClawKit - OpenClaw 一键安装工具
-核心功能：系统检测、源码拉取、依赖安装、API配置、技能预装
+核心功能：系统检测、npm 安装、API配置、技能预装
 """
 
 import os
@@ -38,7 +38,6 @@ def main():
     """主函数"""
     parser = argparse.ArgumentParser(description='ClawKit - OpenClaw 一键安装工具')
     parser.add_argument('--silent', action='store_true', help='静默安装模式')
-    parser.add_argument('--offline', action='store_true', help='离线安装模式')
     args = parser.parse_args()
 
     print_banner()
@@ -52,7 +51,7 @@ def main():
     
     # 步骤 2: 一键部署 OpenClaw
     print_step(2, "一键部署 OpenClaw")
-    installer = OpenClawInstaller(offline=args.offline)
+    installer = OpenClawInstaller()
     if not installer.install():
         print(f"{Fore.RED}❌ OpenClaw 部署失败，请查看日志获取详细信息！{Style.RESET_ALL}")
         return 1
@@ -73,7 +72,7 @@ def main():
     print_step(5, "部署验证")
     if installer.verify_deployment():
         print(f"{Fore.GREEN}✅ OpenClaw 部署成功！{Style.RESET_ALL}")
-        print(f"{Fore.GREEN}✅ 请访问 http://localhost:{installer.port} 开始使用{Style.RESET_ALL}")
+        print(f"{Fore.GREEN}✅ 请访问 http://localhost:{installer.default_port} 开始使用{Style.RESET_ALL}")
     else:
         print(f"{Fore.RED}❌ 部署验证失败，请查看日志获取详细信息！{Style.RESET_ALL}")
         return 1

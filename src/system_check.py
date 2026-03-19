@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 系统环境检测模块
-检测操作系统、Python、Git、端口等环境
+检测操作系统、Python、npm、端口等环境
 """
 
 import os
@@ -16,7 +16,7 @@ class SystemChecker:
         self.os_info = platform.system()
         self.os_version = platform.version()
         self.arch = platform.architecture()[0]
-        self.port = 8000
+        self.default_port = 18789
     
     def check_system(self):
         """检查系统环境"""
@@ -28,10 +28,6 @@ class SystemChecker:
         
         # 检查 Python
         if not self._check_python():
-            return False
-        
-        # 检查 Git
-        if not self._check_git():
             return False
         
         # 检查 npm
@@ -106,38 +102,6 @@ class SystemChecker:
         print(f"{Fore.GREEN}✅ Python 版本检测通过 (Python {sys.version}){Style.RESET_ALL}")
         return True
     
-    def _check_git(self):
-        """检查 Git"""
-        print(f"{Fore.CYAN}检测 Git 安装...{Style.RESET_ALL}")
-        
-        try:
-            output = subprocess.check_output(["git", "--version"], stderr=subprocess.STDOUT, text=True)
-            print(f"{Fore.GREEN}✅ Git 检测通过 ({output.strip()}){Style.RESET_ALL}")
-            return True
-        except:
-            print(f"{Fore.YELLOW}⚠️ Git 未安装，正在尝试安装...{Style.RESET_ALL}")
-            
-            # 尝试安装 Git
-            if self.os_info == "Windows":
-                print(f"{Fore.YELLOW}⚠️ 请手动安装 Git: https://git-scm.com/download/win{Style.RESET_ALL}")
-            elif self.os_info == "Darwin":
-                try:
-                    subprocess.run(["brew", "install", "git"], check=True)
-                    print(f"{Fore.GREEN}✅ Git 安装成功{Style.RESET_ALL}")
-                    return True
-                except:
-                    print(f"{Fore.RED}❌ Git 安装失败，请手动安装{Style.RESET_ALL}")
-            else:
-                try:
-                    subprocess.run(["sudo", "apt", "update"], check=True)
-                    subprocess.run(["sudo", "apt", "install", "-y", "git"], check=True)
-                    print(f"{Fore.GREEN}✅ Git 安装成功{Style.RESET_ALL}")
-                    return True
-                except:
-                    print(f"{Fore.RED}❌ Git 安装失败，请手动安装{Style.RESET_ALL}")
-            
-            return False
-    
     def _check_npm(self):
         """检查 npm"""
         print(f"{Fore.CYAN}检测 npm 安装...{Style.RESET_ALL}")
@@ -190,22 +154,24 @@ class SystemChecker:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 return s.connect_ex(('localhost', port)) == 0
         
-        # 检查默认端口 8000
-        if is_port_used(8000):
-            print(f"{Fore.YELLOW}⚠️ 端口 8000 已被占用，尝试使用端口 9000...{Style.RESET_ALL}")
-            if is_port_used(9000):
-                # 尝试随机端口
-                for port in range(8001, 9000):
-                    if not is_port_used(port):
-                        self.port = port
-                        print(f"{Fore.GREEN}✅ 找到可用端口: {port}{Style.RESET_ALL}")
-                        return True
-                print(f"{Fore.RED}❌ 未找到可用端口，请关闭占用端口的程序{Style.RESET_ALL}")
-                return False
-            else:
-                self.port = 9000
-                print(f"{Fore.GREEN}✅ 使用端口 9000{Style.RESET_ALL}")
-                return True
+        # 检查默认端口 18789
+        if is_port_used(self.default_port):
+            print(f"{Fore.YELLOW}⚠️ 端口 {self.default_port} 已被占用，尝试使用其他端口...{Style.RESET_ALL}")
+            # 尝试其他端口
+            ports_to_try = [8000, 8080, 3000, 4000, 5000, 18791]
+            for port in ports_to_try:
+                if not is_port_used(port):
+                    self.default_port = port
+                    print(f"{Fore.GREEN}✅ 找到可用端口: {port}{Style.RESET_ALL}")
+                    return True
+            # 尝试随机端口
+            for port in range(18789, 19000):
+                if not is_port_used(port):
+                    self.default_port = port
+                    print(f"{Fore.GREEN}✅ 找到可用端口: {port}{Style.RESET_ALL}")
+                    return True
+            print(f"{Fore.RED}❌ 未找到可用端口，请关闭占用端口的程序{Style.RESET_ALL}")
+            return False
         else:
-            print(f"{Fore.GREEN}✅ 端口 8000 可用{Style.RESET_ALL}")
+            print(f"{Fore.GREEN}✅ 端口 {self.default_port} 可用{Style.RESET_ALL}")
             return True
