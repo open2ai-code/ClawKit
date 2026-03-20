@@ -325,7 +325,7 @@ class OpenClawInstaller:
             # 验证页面访问（使用默认端口）
             print(f"{Fore.BLUE}验证页面访问 (端口 {self.default_port})...{Style.RESET_ALL}")
             try:
-                response = urllib.request.urlopen(f"http://localhost:{self.default_port}", timeout=10)
+                response = urllib.request.urlopen(f"http://127.0.0.1:{self.default_port}", timeout=10)
                 if response.getcode() == 200:
                     print(f"{Fore.GREEN}✅ 页面访问成功 (端口 {self.default_port}){Style.RESET_ALL}")
                     print(f"{Fore.GREEN}✅ OpenClaw 控制界面: http://127.0.0.1:{self.default_port}/{Style.RESET_ALL}")
@@ -345,7 +345,7 @@ class OpenClawInstaller:
                 # 验证页面访问
                 print(f"{Fore.BLUE}验证页面访问 (端口 {port})...{Style.RESET_ALL}")
                 try:
-                    response = urllib.request.urlopen(f"http://localhost:{port}", timeout=10)
+                    response = urllib.request.urlopen(f"http://127.0.0.1:{port}", timeout=10)
                     if response.getcode() == 200:
                         print(f"{Fore.GREEN}✅ 页面访问成功 (端口 {port}){Style.RESET_ALL}")
                         print(f"{Fore.GREEN}✅ OpenClaw 控制界面: http://127.0.0.1:{port}/{Style.RESET_ALL}")
