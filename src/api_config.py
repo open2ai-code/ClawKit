@@ -58,7 +58,9 @@ class APIConfigManager:
         print(f"{Fore.CYAN}0. 使用默认配置（跳过 API 密钥设置）{Style.RESET_ALL}")
         
         try:
-            choice = input(f"{Fore.YELLOW}请选择模型 (0-{len(models)}): {Style.RESET_ALL}")
+            # 自动选择默认配置（跳过 API 密钥设置）
+            choice = "0"
+            print(f"{Fore.YELLOW}自动选择默认配置（跳过 API 密钥设置）{Style.RESET_ALL}")
             
             # 检查是否选择默认配置
             if choice == "0":
